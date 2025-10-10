@@ -4,7 +4,33 @@ import { createSource, deleteSource, getSourceById, listSources, syncSources, up
 export default async function sourcesRoutes(app: FastifyInstance, opts: { prefix?: string } = {}) {
   const prefix = opts.prefix || process.env.API_PREFIX || '/api/v1';
 
-  app.get(prefix + '/sources', async (request: any) => {
+  app.get(prefix + '/sources', {
+    schema: {
+      summary: 'List sources',
+      querystring: {
+        type: 'object',
+        properties: {
+          page: { type: 'integer', minimum: 1 },
+          limit: { type: 'integer', minimum: 1, maximum: 100 },
+          search: { type: 'string' },
+          type: { type: 'string', enum: ['RSS', 'API', 'HTML'] },
+          enabled: { type: 'string' }
+        }
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            page: { type: 'integer' },
+            limit: { type: 'integer' },
+            total: { type: 'integer' },
+            items: { type: 'array', items: { type: 'object' } }
+          }
+        }
+      }
+    }
+  }, async (request: any) => {
     const q = request.query || {};
     return await listSources({
       page: q.page ? Number(q.page) : undefined,
@@ -15,7 +41,13 @@ export default async function sourcesRoutes(app: FastifyInstance, opts: { prefix
     });
   });
 
-  app.get(prefix + '/sources/:id', async (request: any, reply) => {
+  app.get(prefix + '/sources/:id', {
+    schema: {
+      summary: 'Get source by id',
+      params: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+      response: { 200: { type: 'object' }, 404: { type: 'object' } }
+    }
+  }, async (request: any, reply) => {
     const { id } = request.params as { id: string };
     const res = await getSourceById(id);
     if (!res) {
@@ -25,26 +57,51 @@ export default async function sourcesRoutes(app: FastifyInstance, opts: { prefix
     return res;
   });
 
-  app.post(prefix + '/sources', async (request: any) => {
+  app.post(prefix + '/sources', {
+    schema: {
+      summary: 'Create source',
+      body: { type: 'object', required: ['id', 'name', 'type', 'config'], properties: { id: { type: 'string' }, name: { type: 'string' }, type: { type: 'string' }, config: {}, interval: { type: 'integer' }, enabled: { type: 'boolean' } } },
+      response: { 200: { type: 'object' } }
+    }
+  }, async (request: any) => {
     const body = request.body as any;
     const res = await createSource(body);
     return { success: true, item: res };
   });
 
-  app.put(prefix + '/sources/:id', async (request: any) => {
+  app.put(prefix + '/sources/:id', {
+    schema: {
+      summary: 'Update source',
+      params: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+      body: { type: 'object' },
+      response: { 200: { type: 'object' } }
+    }
+  }, async (request: any) => {
     const { id } = request.params as { id: string };
     const body = request.body as any;
     const res = await updateSource(id, body);
     return { success: true, item: res };
   });
 
-  app.delete(prefix + '/sources/:id', async (request: any) => {
+  app.delete(prefix + '/sources/:id', {
+    schema: {
+      summary: 'Delete source',
+      params: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+      response: { 200: { type: 'object' } }
+    }
+  }, async (request: any) => {
     const { id } = request.params as { id: string };
     await deleteSource(id);
     return { success: true };
   });
 
-  app.post(prefix + '/sources:sync', async (request: any) => {
+  app.post(prefix + '/sources:sync', {
+    schema: {
+      summary: 'Sync sources via upsert list',
+      body: { type: 'array', items: { type: 'object' } },
+      response: { 200: { type: 'object' } }
+    }
+  }, async (request: any) => {
     const body = request.body as any[];
     const res = await syncSources(body || []);
     return res;

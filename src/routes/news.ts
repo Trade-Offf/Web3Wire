@@ -4,7 +4,60 @@ import { getNewsById, listNews } from '@/services/news';
 export default async function newsRoutes(app: FastifyInstance, opts: { prefix?: string } = {}) {
   const prefix = opts.prefix || process.env.API_PREFIX || '/api/v1';
 
-  app.get(prefix + '/news', async (request: any) => {
+  app.get(prefix + '/news', {
+    schema: {
+      summary: 'List news',
+      querystring: {
+        type: 'object',
+        properties: {
+          page: { type: 'integer', minimum: 1 },
+          limit: { type: 'integer', minimum: 1, maximum: 100 },
+          search: { type: 'string' },
+          category: { type: 'string' },
+          source: { type: 'string' },
+          status: { type: 'string' },
+          language: { type: 'string' },
+          dateFrom: { type: 'string' },
+          dateTo: { type: 'string' },
+          sortBy: { type: 'string', enum: ['publishedAt', 'crawledAt', 'updatedAt'] },
+          order: { type: 'string', enum: ['asc', 'desc'] }
+        }
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            page: { type: 'integer' },
+            limit: { type: 'integer' },
+            total: { type: 'integer' },
+            items: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string' },
+                  sourceId: { type: 'string' },
+                  externalId: { type: 'string' },
+                  title: { type: 'string' },
+                  summary: { type: 'string', nullable: true },
+                  url: { type: 'string' },
+                  mobileUrl: { type: 'string', nullable: true },
+                  publishedAt: { type: 'string', nullable: true },
+                  crawledAt: { type: 'string' },
+                  updatedAt: { type: 'string' },
+                  category: { type: 'string', nullable: true },
+                  tags: { type: 'string', nullable: true },
+                  status: { type: 'string' },
+                  language: { type: 'string' },
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }, async (request: any) => {
     const q = request.query || {};
     return await listNews({
       page: q.page ? Number(q.page) : undefined,
@@ -21,7 +74,26 @@ export default async function newsRoutes(app: FastifyInstance, opts: { prefix?: 
     });
   });
 
-  app.get(prefix + '/news/:id', async (request: any, reply) => {
+  app.get(prefix + '/news/:id', {
+    schema: {
+      summary: 'Get news by id',
+      params: {
+        type: 'object',
+        properties: { id: { type: 'string' } },
+        required: ['id']
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            item: { type: 'object' }
+          }
+        },
+        404: { type: 'object', properties: { success: { type: 'boolean' }, error: { type: 'string' } } }
+      }
+    }
+  }, async (request: any, reply) => {
     const { id } = request.params as { id: string };
     const res = await getNewsById(id);
     if (!res) {
