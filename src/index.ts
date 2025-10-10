@@ -8,6 +8,7 @@ import swaggerUi from '@fastify/swagger-ui';
 
 import healthRoutes from '@/routes/health';
 import newsRoutes from '@/routes/news';
+import sourcesRoutes from '@/routes/sources';
 
 const PORT = parseInt(process.env.APP_PORT || process.env.PORT || '3000');
 const HOST = process.env.HOST || '0.0.0.0';
@@ -27,6 +28,7 @@ await app.register(swaggerUi, { routePrefix: '/docs' });
 
 await app.register(healthRoutes);
 await app.register(newsRoutes);
+await app.register(sourcesRoutes);
 
 app.setNotFoundHandler((request, reply) => {
   reply.status(404).send({ ok: false, error: 'Not Found', path: request.url });
