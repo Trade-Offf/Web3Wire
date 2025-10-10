@@ -1,0 +1,110 @@
+// Prisma schema for Web3Wire
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Source {
+  id          String   @id
+  name        String
+  type        String   // RSS, API, HTML
+  config      String   // JSON string
+  interval    Int      @default(10)
+  enabled     Boolean  @default(true)
+  lastCrawled DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  news        News[]
+}
+
+model News {
+  id          String    @id @default(cuid())
+  sourceId    String
+  externalId  String
+  title       String
+  content     String?
+  summary     String?
+  url         String
+  mobileUrl   String?
+  publishedAt DateTime?
+  crawledAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  category    String?
+  tags        String?
+  metadata    String?
+  status      String   @default("ACTIVE")
+  language    String   @default("en")
+
+  source      Source   @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, externalId])
+  @@index([publishedAt])
+  @@index([crawledAt])
+  @@index([category])
+  @@index([status])
+  @@index([language, publishedAt])
+}
+
+model CrawlLog {
+  id           String    @id @default(cuid())
+  sourceId     String
+  status       String
+  itemsFound   Int       @default(0)
+  itemsSaved   Int       @default(0)
+  itemsUpdated Int       @default(0)
+  error        String?
+  startedAt    DateTime
+  completedAt  DateTime?
+  duration     Int?
+
+  source       Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+}
+
+model ApiKey {
+  id        String   @id @default(cuid())
+  name      String
+  key       String   @unique
+  enabled   Boolean  @default(true)
+  rateLimit Int      @default(1000)
+  lastUsed  DateTime?
+  createdAt DateTime @default(now())
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  label     String
+  region    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+}
+
+model NewsTag {
+  newsId    String
+  tagId     String
+  createdAt DateTime @default(now())
+
+  news News @relation(fields: [newsId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([newsId, tagId])
+  @@index([tagId, newsId])
+}
+
+model SourceTag {
+  sourceId String
+  tagId    String
+  createdAt DateTime @default(now())
+
+  source Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([sourceId, tagId])
+  @@index([tagId, sourceId])
+}
