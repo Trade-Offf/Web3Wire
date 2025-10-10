@@ -15,6 +15,7 @@ import settingsRoutes from '@/routes/settings';
 import CrawlerScheduler from '@/crawler/scheduler';
 import { pingRedis, redis } from '@/services/redis';
 import { prisma } from '@/database';
+import { scheduleDailyCleanup } from '@/services/cleanup';
 
 const PORT = parseInt(process.env.APP_PORT || process.env.PORT || '3000');
 const HOST = process.env.HOST || '0.0.0.0';
@@ -49,6 +50,7 @@ app.setErrorHandler((err, _req, reply) => {
 });
 
 let scheduler: CrawlerScheduler | null = null;
+let cancelDailyCleanup: (() => void) | null = null;
 
 if (process.env.REDIS_URL) {
   try {
@@ -67,8 +69,11 @@ if (process.env.REDIS_URL) {
   app.log.warn('REDIS_URL not set; skip starting crawler scheduler');
 }
 
+cancelDailyCleanup = scheduleDailyCleanup();
+
 app.addHook('onClose', async () => {
   try {
+    if (cancelDailyCleanup) cancelDailyCleanup();
     if (scheduler) await scheduler.close();
     await prisma.$disconnect();
     if (redis) await redis.quit();
