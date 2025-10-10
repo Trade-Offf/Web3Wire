@@ -20,7 +20,10 @@ model Source {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  // Relations
   news        News[]
+  crawlLogs   CrawlLog[]
+  sourceTags  SourceTag[]
 }
 
 model News {
@@ -41,7 +44,9 @@ model News {
   status      String   @default("ACTIVE")
   language    String   @default("en")
 
+  // Relations
   source      Source   @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  newsTags    NewsTag[]
 
   @@unique([sourceId, externalId])
   @@index([publishedAt])
@@ -63,6 +68,7 @@ model CrawlLog {
   completedAt  DateTime?
   duration     Int?
 
+  // Relations
   source       Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
 }
 
@@ -83,6 +89,11 @@ model Tag {
   region    String?
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
+
+  // Relations
+  newsTags   NewsTag[]
+  sourceTags SourceTag[]
+  tagRules   TagRule[]
 }
 
 model NewsTag {
@@ -90,6 +101,7 @@ model NewsTag {
   tagId     String
   createdAt DateTime @default(now())
 
+  // Relations
   news News @relation(fields: [newsId], references: [id], onDelete: Cascade)
   tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
@@ -102,6 +114,7 @@ model SourceTag {
   tagId    String
   createdAt DateTime @default(now())
 
+  // Relations
   source Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
   tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
@@ -117,6 +130,7 @@ model TagRule {
   priority  Int      @default(0)
   createdAt DateTime @default(now())
 
+  // Relations
   tag Tag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
   @@index([tagId, priority])
