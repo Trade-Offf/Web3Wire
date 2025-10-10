@@ -108,3 +108,21 @@ model SourceTag {
   @@id([sourceId, tagId])
   @@index([tagId, sourceId])
 }
+
+model TagRule {
+  id        String   @id @default(cuid())
+  tagId     String
+  pattern   String   // substring pattern
+  field     String   @default("title+summary+content") // title|summary|content|combined
+  priority  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  tag Tag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@index([tagId, priority])
+}
+
+model AppSetting {
+  key   String @id
+  value String
+}
