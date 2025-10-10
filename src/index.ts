@@ -9,6 +9,9 @@ import swaggerUi from '@fastify/swagger-ui';
 import healthRoutes from '@/routes/health';
 import newsRoutes from '@/routes/news';
 import sourcesRoutes from '@/routes/sources';
+import tagsRoutes from '@/routes/tags';
+import statsRoutes from '@/routes/stats';
+import settingsRoutes from '@/routes/settings';
 import CrawlerScheduler from '@/crawler/scheduler';
 import { pingRedis, redis } from '@/services/redis';
 import { prisma } from '@/database';
@@ -32,6 +35,9 @@ await app.register(swaggerUi, { routePrefix: '/docs' });
 await app.register(healthRoutes);
 await app.register(newsRoutes);
 await app.register(sourcesRoutes);
+await app.register(tagsRoutes);
+await app.register(statsRoutes);
+await app.register(settingsRoutes);
 
 app.setNotFoundHandler((request, reply) => {
   reply.status(404).send({ ok: false, error: 'Not Found', path: request.url });
