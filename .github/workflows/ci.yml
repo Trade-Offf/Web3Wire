@@ -27,12 +27,14 @@ jobs:
           node-version: '20'
       - run: npm ci
       - run: npx prisma generate
+      - run: npx prisma migrate deploy
       - run: npm run build
       - name: Start server and probe health
         run: |
           npm run -s dev &
           sleep 5
           curl -f http://127.0.0.1:3000/health
+      - run: npm test
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/web3wire?schema=public
           REDIS_URL: redis://localhost:6379
