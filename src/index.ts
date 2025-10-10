@@ -3,6 +3,10 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+
+import healthRoutes from '@/routes/health';
 
 const PORT = parseInt(process.env.APP_PORT || process.env.PORT || '3000');
 const HOST = process.env.HOST || '0.0.0.0';
@@ -13,13 +17,25 @@ await app.register(cors, { origin: true, credentials: true });
 await app.register(helmet, { contentSecurityPolicy: false });
 await app.register(rateLimit, { max: 100, timeWindow: '1 minute' });
 
-app.get('/health', async () => ({ ok: true }));
+await app.register(swagger, {
+  openapi: {
+    info: { title: 'Web3Wire API', version: '0.1.0' }
+  }
+});
+await app.register(swaggerUi, { routePrefix: '/docs' });
+
+await app.register(healthRoutes);
+
+app.setNotFoundHandler((request, reply) => {
+  reply.status(404).send({ ok: false, error: 'Not Found', path: request.url });
+});
 
 app.setErrorHandler((err, _req, reply) => {
   app.log.error(err);
-  reply.status(500).send({ ok: false });
+  reply.status(500).send({ ok: false, error: 'Internal Server Error' });
 });
 
 app.listen({ port: PORT, host: HOST }).then(() => {
   app.log.info(`listening on http://${HOST}:${PORT}`);
+  app.log.info(`docs: http://${HOST}:${PORT}/docs`);
 });
