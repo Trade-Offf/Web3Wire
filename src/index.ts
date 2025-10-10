@@ -9,6 +9,9 @@ import swaggerUi from '@fastify/swagger-ui';
 import healthRoutes from '@/routes/health';
 import newsRoutes from '@/routes/news';
 import sourcesRoutes from '@/routes/sources';
+import CrawlerScheduler from '@/crawler/scheduler';
+import { pingRedis, redis } from '@/services/redis';
+import { prisma } from '@/database';
 
 const PORT = parseInt(process.env.APP_PORT || process.env.PORT || '3000');
 const HOST = process.env.HOST || '0.0.0.0';
@@ -37,6 +40,33 @@ app.setNotFoundHandler((request, reply) => {
 app.setErrorHandler((err, _req, reply) => {
   app.log.error(err);
   reply.status(500).send({ ok: false, error: 'Internal Server Error' });
+});
+
+let scheduler: CrawlerScheduler | null = null;
+
+if (process.env.REDIS_URL) {
+  try {
+    const ok = await pingRedis();
+    if (ok) {
+      scheduler = new CrawlerScheduler();
+      await scheduler.scheduleAll(parseInt(process.env.CRAWL_INTERVAL_MIN || '10'));
+      app.log.info('Crawler scheduler started');
+    } else {
+      app.log.warn('Redis not reachable; skip starting crawler scheduler');
+    }
+  } catch (e) {
+    app.log.warn({ err: e }, 'Failed to start crawler scheduler');
+  }
+} else {
+  app.log.warn('REDIS_URL not set; skip starting crawler scheduler');
+}
+
+app.addHook('onClose', async () => {
+  try {
+    if (scheduler) await scheduler.close();
+    await prisma.$disconnect();
+    if (redis) await redis.quit();
+  } catch {}
 });
 
 app.listen({ port: PORT, host: HOST }).then(() => {
