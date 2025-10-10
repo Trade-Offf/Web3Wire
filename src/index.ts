@@ -16,6 +16,8 @@ import CrawlerScheduler from '@/crawler/scheduler';
 import { pingRedis, redis } from '@/services/redis';
 import { prisma } from '@/database';
 import { scheduleDailyCleanup } from '@/services/cleanup';
+import { readFile } from 'fs/promises';
+import path from 'path';
 
 const PORT = parseInt(process.env.APP_PORT || process.env.PORT || '3000');
 const HOST = process.env.HOST || '0.0.0.0';
@@ -39,6 +41,44 @@ await app.register(sourcesRoutes);
 await app.register(tagsRoutes);
 await app.register(statsRoutes);
 await app.register(settingsRoutes);
+
+// Manager UI routes
+app.get('/manager', async (_req, reply) => {
+  try {
+    const filePath = path.resolve(process.cwd(), 'public/manager/index.html');
+    const html = await readFile(filePath, 'utf8');
+    reply.type('text/html; charset=utf-8').send(html);
+  } catch {
+    reply.code(404).type('text/plain').send('Manager UI not found');
+  }
+});
+
+app.get('/manager/static/_auth-config.js', async (_req, reply) => {
+  const user = process.env.MANAGER_USER || '';
+  const pass = process.env.MANAGER_PASS || '';
+  const pin = process.env.MANAGER_PIN || '';
+  const js = `window.MGR_AUTH_CFG = { user: ${JSON.stringify(user)}, pass: ${JSON.stringify(pass)}, pin: ${JSON.stringify(pin)} };`;
+  reply.type('text/javascript; charset=utf-8').send(js);
+});
+
+app.get('/manager/static/*', async (request: any, reply: any) => {
+  try {
+    const urlPath = String(request.url || '');
+    const pathNoQuery = (urlPath.split('?')[0] || urlPath);
+    const pathname = (pathNoQuery.split('#')[0] || pathNoQuery);
+    const rel = pathname.replace(/^\/manager\/static\//, '');
+    const safeRel = rel.replace(/\.+/g, '');
+    const absRoot = path.resolve(process.cwd(), 'public/manager');
+    const absPath = path.resolve(absRoot, safeRel);
+    if (!absPath.startsWith(absRoot)) { reply.code(403).type('text/plain').send('Forbidden'); return; }
+    const buf = await readFile(absPath);
+    const ext = path.extname(absPath).toLowerCase();
+    const mime = ext === '.css' ? 'text/css' : ext === '.js' ? 'text/javascript' : ext === '.html' ? 'text/html' : ext === '.svg' ? 'image/svg+xml' : ext === '.png' ? 'image/png' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : ext === '.gif' ? 'image/gif' : ext === '.ico' ? 'image/x-icon' : 'application/octet-stream';
+    reply.type(`${mime}; charset=utf-8`).send(buf);
+  } catch {
+    reply.code(404).type('text/plain').send('Not found');
+  }
+});
 
 app.setNotFoundHandler((request, reply) => {
   reply.status(404).send({ ok: false, error: 'Not Found', path: request.url });
