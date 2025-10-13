@@ -47,4 +47,4 @@ jobs:
           curl -f http://127.0.0.1:3000/health
       - run: npm test
         env:
-          NODE_OPTIONS: --loader tsx
+          NODE_OPTIONS: --import=tsx
