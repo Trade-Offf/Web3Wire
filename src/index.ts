@@ -30,7 +30,15 @@ await app.register(rateLimit, { max: 100, timeWindow: '1 minute' });
 
 await app.register(swagger, {
   openapi: {
-    info: { title: 'Web3Wire API', version: '0.1.0' }
+    info: { title: 'Web3Wire API', version: '0.1.0', description: 'Open-source news aggregation and management API' },
+    tags: [
+      { name: 'Health', description: 'Health check' },
+      { name: 'News', description: 'News queries' },
+      { name: 'Sources', description: 'Sources management' },
+      { name: 'Tags', description: 'Tags and rules' },
+      { name: 'Stats', description: 'System statistics' },
+      { name: 'Settings', description: 'System settings' }
+    ]
   }
 });
 await app.register(swaggerUi, { routePrefix: '/docs' });
@@ -41,6 +49,12 @@ await app.register(sourcesRoutes);
 await app.register(tagsRoutes);
 await app.register(statsRoutes);
 await app.register(settingsRoutes);
+
+// Export raw OpenAPI document
+app.get('/openapi.json', async (_req, reply) => {
+  const spec = app.swagger();
+  reply.type('application/json').send(spec);
+});
 
 // Manager UI routes
 app.get('/manager', async (_req, reply) => {

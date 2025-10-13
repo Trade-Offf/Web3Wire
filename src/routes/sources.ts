@@ -6,6 +6,7 @@ export default async function sourcesRoutes(app: FastifyInstance, opts: { prefix
 
   app.get(prefix + '/sources', {
     schema: {
+      tags: ['Sources'],
       summary: 'List sources',
       querystring: {
         type: 'object',
@@ -43,6 +44,7 @@ export default async function sourcesRoutes(app: FastifyInstance, opts: { prefix
 
   app.get(prefix + '/sources/:id', {
     schema: {
+      tags: ['Sources'],
       summary: 'Get source by id',
       params: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
       response: { 200: { type: 'object' }, 404: { type: 'object' } }
@@ -59,6 +61,7 @@ export default async function sourcesRoutes(app: FastifyInstance, opts: { prefix
 
   app.post(prefix + '/sources', {
     schema: {
+      tags: ['Sources'],
       summary: 'Create source',
       body: { type: 'object', required: ['id', 'name', 'type', 'config'], properties: { id: { type: 'string' }, name: { type: 'string' }, type: { type: 'string' }, config: {}, interval: { type: 'integer' }, enabled: { type: 'boolean' } } },
       response: { 200: { type: 'object' } }
@@ -71,6 +74,7 @@ export default async function sourcesRoutes(app: FastifyInstance, opts: { prefix
 
   app.put(prefix + '/sources/:id', {
     schema: {
+      tags: ['Sources'],
       summary: 'Update source',
       params: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
       body: { type: 'object' },
@@ -85,6 +89,7 @@ export default async function sourcesRoutes(app: FastifyInstance, opts: { prefix
 
   app.delete(prefix + '/sources/:id', {
     schema: {
+      tags: ['Sources'],
       summary: 'Delete source',
       params: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
       response: { 200: { type: 'object' } }
@@ -97,6 +102,7 @@ export default async function sourcesRoutes(app: FastifyInstance, opts: { prefix
 
   app.post(prefix + '/sources:sync', {
     schema: {
+      tags: ['Sources'],
       summary: 'Sync sources via upsert list',
       body: { type: 'array', items: { type: 'object' } },
       response: { 200: { type: 'object' } }
@@ -105,5 +111,24 @@ export default async function sourcesRoutes(app: FastifyInstance, opts: { prefix
     const body = request.body as any[];
     const res = await syncSources(body || []);
     return res;
+  });
+
+  app.post(prefix + '/sources/:id:crawl', {
+    schema: {
+      tags: ['Sources'],
+      summary: 'Trigger crawl for a single source',
+      params: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+      response: { 200: { type: 'object' } }
+    }
+  }, async (request: any, reply) => {
+    const { id } = request.params as { id: string };
+    try {
+      const { crawlSource } = await import('@/crawler');
+      const res = await crawlSource(id);
+      return res;
+    } catch (e: any) {
+      reply.code(500);
+      return { success: false, error: e?.message || 'crawl_failed' };
+    }
   });
 }

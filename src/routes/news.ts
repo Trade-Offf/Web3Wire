@@ -6,6 +6,7 @@ export default async function newsRoutes(app: FastifyInstance, opts: { prefix?: 
 
   app.get(prefix + '/news', {
     schema: {
+      tags: ['News'],
       summary: 'List news',
       querystring: {
         type: 'object',
@@ -76,6 +77,7 @@ export default async function newsRoutes(app: FastifyInstance, opts: { prefix?: 
 
   app.get(prefix + '/news/:id', {
     schema: {
+      tags: ['News'],
       summary: 'Get news by id',
       params: {
         type: 'object',
