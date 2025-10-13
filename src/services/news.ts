@@ -33,6 +33,7 @@ export async function listNews(params: ListNewsParams) {
       { title: { contains: q, mode: 'insensitive' } },
       { summary: { contains: q, mode: 'insensitive' } },
       { content: { contains: q, mode: 'insensitive' } },
+      { tags: { contains: q, mode: 'insensitive' } },
     ];
   }
 

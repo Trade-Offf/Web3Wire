@@ -130,7 +130,13 @@ export async function retagNews(params: { days?: number; limit?: number }) {
   const [rules, newsList] = await Promise.all([
     prisma.tagRule.findMany({ include: { tag: true }, orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }] }),
     prisma.news.findMany({
-      where: { publishedAt: { gte: since }, status: 'ACTIVE' },
+      where: {
+        status: 'ACTIVE',
+        OR: [
+          { publishedAt: { gte: since } },
+          { crawledAt: { gte: since } },
+        ],
+      },
       orderBy: { publishedAt: 'desc' },
       take: limit,
       select: { id: true, title: true, summary: true, content: true, tags: true },
