@@ -50,7 +50,18 @@ export default async function sourcesRoutes(app: FastifyInstance, opts: { prefix
     schema: {
       tags: ['Sources'],
       summary: 'Create source',
-      body: { $ref: 'CreateSourceBody#' }
+      body: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          name: { type: 'string' },
+          type: { type: 'string', enum: ['RSS', 'API', 'HTML'] },
+          config: { type: 'object' },
+          interval: { type: 'integer' },
+          enabled: { type: 'boolean' }
+        },
+        required: ['id', 'name', 'type']
+      }
     }
   }, async (request: any) => {
     const body = request.body as any;

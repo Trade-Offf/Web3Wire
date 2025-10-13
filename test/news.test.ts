@@ -5,7 +5,7 @@ import { prisma } from '@/database';
 describe('news filters', () => {
   beforeAll(async () => {
     await resetDb();
-    await prisma.source.create({ data: { id: 'src1', name: 'S1', type: 'RSS', config: '{}', enabled: true, interval: 10 } });
+    await prisma.source.upsert({ where: { id: 'src1' }, update: {}, create: { id: 'src1', name: 'S1', type: 'RSS', config: '{}', enabled: true, interval: 10 } });
     await prisma.news.createMany({ data: [
       { sourceId: 'src1', externalId: 'a', title: 'Hello Web3', summary: 'crypto', url: 'http://a', language: 'en', category: 'tech' },
       { sourceId: 'src1', externalId: 'b', title: '你好 区块链', summary: 'web3', url: 'http://b', language: 'zh', category: 'finance' },
