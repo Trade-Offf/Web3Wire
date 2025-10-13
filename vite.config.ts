@@ -10,6 +10,14 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: false,
+    // Run tests in a single worker to avoid DB reset races in CI
+    pool: 'threads',
+    poolOptions: {
+      threads: {
+        singleThread: true,
+      },
+    },
+    fileParallelism: false,
   },
 })
 
