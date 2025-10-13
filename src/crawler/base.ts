@@ -28,6 +28,7 @@ export async function saveResults(sourceId: string, items: CrawlerResult[]) {
   let saved = 0;
   let updated = 0;
   for (const it of items) {
+    const existing = await prisma.news.findUnique({ where: { sourceId_externalId: { sourceId, externalId: it.externalId } as any } });
     const res = await prisma.news.upsert({
       where: { sourceId_externalId: { sourceId, externalId: it.externalId } as any },
       update: {
@@ -56,9 +57,8 @@ export async function saveResults(sourceId: string, items: CrawlerResult[]) {
         language: it.language ?? 'en',
         metadata: it.metadata ? JSON.stringify(it.metadata) : undefined,
       },
-      select: { createdAt: true, updatedAt: true },
     });
-    if ((res as any).createdAt.getTime() === (res as any).updatedAt.getTime()) saved++; else updated++;
+    if (existing) updated++; else saved++;
   }
   return { saved, updated, total: items.length };
 }

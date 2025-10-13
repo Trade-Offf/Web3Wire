@@ -37,9 +37,21 @@ export async function getTag(id: string) {
 }
 
 export async function createTag(payload: { slug: string; label: string; region?: string }) {
-  const now = new Date();
-  const item = await prisma.tag.create({ data: { slug: payload.slug, label: payload.label, region: payload.region, createdAt: now, updatedAt: now } });
-  return { success: true, item };
+  const slug = String(payload.slug || '').trim();
+  try {
+    const exists = slug ? await prisma.tag.findUnique({ where: { slug } }) : null;
+    if (exists) {
+      return { success: false, error: 'Conflict', message: 'Tag slug already exists' } as any;
+    }
+    const now = new Date();
+    const item = await prisma.tag.create({ data: { slug, label: payload.label, region: payload.region, createdAt: now, updatedAt: now } });
+    return { success: true, item };
+  } catch (e: any) {
+    if (e?.code === 'P2002') {
+      return { success: false, error: 'Conflict', message: 'Tag slug already exists' } as any;
+    }
+    return { success: false, error: 'Internal Error', message: e?.message || 'create_failed' } as any;
+  }
 }
 
 export async function updateTag(id: string, payload: Partial<{ slug: string; label: string; region?: string }>) {
@@ -72,6 +84,26 @@ export async function updateTagRule(ruleId: string, payload: Partial<{ pattern: 
 export async function deleteTagRule(ruleId: string) {
   await prisma.tagRule.delete({ where: { id: ruleId } });
   return { success: true };
+}
+
+// ===== Tag <-> Source bindings =====
+export async function listTagSources(tagId: string) {
+  const links = await prisma.sourceTag.findMany({
+    where: { tagId },
+    include: { source: true },
+    orderBy: { createdAt: 'desc' },
+  });
+  const items = links.map((l: any) => ({ id: l.sourceId, name: l.source?.name, type: l.source?.type }));
+  return { success: true, items };
+}
+
+export async function setTagSources(tagId: string, sourceIds: string[]) {
+  const list = Array.isArray(sourceIds) ? sourceIds.filter(Boolean) : [];
+  await prisma.$transaction([
+    prisma.sourceTag.deleteMany({ where: { tagId } }),
+    ...list.map((sid) => prisma.sourceTag.create({ data: { tagId, sourceId: sid } })),
+  ]);
+  return { success: true, tagId, sourceCount: list.length };
 }
 
 // Retagging logic: simple substring match (case-insensitive)

@@ -36,7 +36,7 @@ export async function listSources(params: ListSourcesParams) {
     ];
   }
 
-  const [items, total] = await Promise.all([
+  const [rows, total] = await Promise.all([
     prisma.source.findMany({
       where,
       orderBy: { updatedAt: 'desc' },
@@ -46,11 +46,13 @@ export async function listSources(params: ListSourcesParams) {
     prisma.source.count({ where }),
   ]);
 
+  const items = rows.map(toApiSource);
   return { success: true, page, limit, total, items };
 }
 
 export async function getSourceById(id: string) {
-  const item = await prisma.source.findUnique({ where: { id } });
+  const row = await prisma.source.findUnique({ where: { id } });
+  const item = row ? toApiSource(row) : null;
   if (!item) return null;
   return { success: true, item };
 }
@@ -77,14 +79,16 @@ function normalizePayload(input: Partial<UpsertSourceInput>) {
 export async function createSource(payload: UpsertSourceInput) {
   const data = normalizePayload(payload);
   // id is required
-  return await prisma.source.create({
+  const row = await prisma.source.create({
     data: { id: payload.id, ...data },
   });
+  return { success: true, item: toApiSource(row) } as any;
 }
 
 export async function updateSource(id: string, payload: Partial<UpsertSourceInput>) {
   const data = normalizePayload(payload);
-  return await prisma.source.update({ where: { id }, data });
+  const row = await prisma.source.update({ where: { id }, data });
+  return { success: true, item: toApiSource(row) } as any;
 }
 
 export async function deleteSource(id: string) {
@@ -105,4 +109,29 @@ export async function syncSources(list: UpsertSourceInput[]) {
     if ((res as any).createdAt.getTime() === (res as any).updatedAt.getTime()) created++; else updated++;
   }
   return { success: true, created, updated, total: list.length };
+}
+
+function safeParseJSON(s: any): any {
+  if (s === null || s === undefined) return {};
+  if (typeof s !== 'string') return s;
+  try { return JSON.parse(s); } catch { return {}; }
+}
+
+function toISO(d: any): string | null {
+  if (!d) return null;
+  try { return new Date(d).toISOString(); } catch { return null; }
+}
+
+function toApiSource(row: any) {
+  return {
+    id: row.id,
+    name: row.name,
+    type: row.type,
+    config: safeParseJSON(row.config),
+    interval: row.interval,
+    enabled: !!row.enabled,
+    createdAt: toISO(row.createdAt) || undefined,
+    updatedAt: toISO(row.updatedAt) || undefined,
+    lastCrawled: toISO(row.lastCrawled) || undefined,
+  };
 }
