@@ -4,6 +4,12 @@ on: [push, pull_request]
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/web3wire?schema=public
+      REDIS_URL: redis://localhost:6379
+      APP_PORT: 3000
+      HOST: 127.0.0.1
+      API_PREFIX: /api/v1
     services:
       postgres:
         image: postgres:15-alpine
@@ -32,13 +38,8 @@ jobs:
       - name: Start server and probe health
         run: |
           npm run -s dev &
-          sleep 5
+          sleep 8
           curl -f http://127.0.0.1:3000/health
       - run: npm test
         env:
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432/web3wire?schema=public
-          REDIS_URL: redis://localhost:6379
-          APP_PORT: 3000
-          HOST: 127.0.0.1
-          API_PREFIX: /api/v1
           NODE_OPTIONS: --loader tsx
