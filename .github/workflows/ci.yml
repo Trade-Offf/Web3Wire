@@ -38,7 +38,12 @@ jobs:
       - name: Start server and probe health
         run: |
           npm run -s dev &
-          sleep 8
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:3000/health >/dev/null; then
+              echo "server is up"; break;
+            fi
+            echo "waiting for server... $i"; sleep 2;
+          done
           curl -f http://127.0.0.1:3000/health
       - run: npm test
         env:
